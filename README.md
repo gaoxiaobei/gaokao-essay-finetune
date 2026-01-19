@@ -1,90 +1,77 @@
-# LLM-tuning
+# 高考议论文写作大模型微调
 
-面向中文议论文结构化写作的微调实验仓库。核心脚本基于 GLM-4-9B-0414，使用 4-bit 量化 + LoRA（即 QLoRA）进行训练，并提供基座模型与微调模型的生成对比。
+基于 GLM-4-9B + LoRA 微调高考议论文写作模型，使其掌握结构化的逻辑论证能力。
 
-> 说明：三个 Notebook 分别覆盖 **全量微调 / LoRA / QLoRA** 实战；Python 脚本侧重可复现的 QLoRA 训练与对比推理。
+## 功能
 
-## 特性
+- 使用 4-bit 量化 + LoRA 进行参数高效微调
+- 训练模型掌握五段论证逻辑结构（概念阐释 → 辩证关系 → 条件分析 → 转化分析 → 现实意义）
+- 仅使用高质量范文（一类文）进行训练，避免低质量样本污染
+- 支持基座模型与微调模型的对比生成
 
-- 使用 `transformers + peft + bitsandbytes` 进行 4-bit LoRA 训练
-- `modelscope` 一键下载模型权重
-- 以 `essays.csv` 构建结构化写作指令数据集
-- 训练完成后提供基座/微调对比生成
-
-## 目录结构
-
-```
-.
-├── train.py                 # QLoRA 训练脚本（GLM-4-9B-0414）
-├── generate.py              # 基座 vs LoRA 对比生成
-├── essays.csv               # 训练数据（议论文）
-├── requirements.txt
-├── 大模型全量微调.ipynb
-├── 大模型LoRa微调.ipynb
-├── 大模型QLoRa微调.ipynb
-├── 微调对话测试.ipynb
-└── 数据集/
-		└── data/
-				├── train.json
-				├── eval.json
-				└── dataset_info.json
-```
-
-## 环境要求
-
-- Linux / Windows / macOS
-- Python 3.10+
-- 建议 NVIDIA GPU 显存 ≥ 24GB（32GB 更稳）
-
-## 快速开始
+## 使用方法
 
 ### 1. 安装依赖
 
-```
+```bash
 pip install -r requirements.txt
 ```
 
+要求：Python >= 3.12, CUDA >= 12.8, GPU 显存 >= 16GB
+
 ### 2. 准备数据
 
-训练脚本默认读取项目根目录的 `essays.csv`。如需替换数据，请保持列名：
+准备 `essays.csv`，包含以下列：`题目`、`评级`、`分数`、`文章`、`评语`
 
-- `题目` / `评级` / `分数` / `文章` / `评语`
+### 3. 训练模型
 
-### 3. 开始训练（QLoRA）
-
-```
+```bash
 python train.py
 ```
 
-默认输出目录：`./lora_train_glm4_0414`
+模型权重保存至 `./lora_train_glm4_0414/`
 
-### 4. 推理对比
+### 4. 测试生成
 
-```
+```bash
 python generate.py
 ```
 
-脚本会对同一提示词分别生成 **基座模型** 与 **LoRA 微调模型** 的输出，并打印对比结果。
+输出基座模型和微调模型的对比结果
 
-## Notebook 使用说明
+## 主要参数
 
-如果你更偏好交互式流程，可直接打开以下文件：
+### 训练参数 (train.py)
 
-- `大模型全量微调.ipynb`
-- `大模型LoRa微调.ipynb`
-- `大模型QLoRa微调.ipynb`
-- `微调对话测试.ipynb`
+| 参数 | 默认值 | 说明 |
+|-----|-------|------|
+| `num_train_epochs` | 3 | 训练轮数 |
+| `per_device_train_batch_size` | 4 | 每设备批次大小 |
+| `gradient_accumulation_steps` | 4 | 梯度累积步数（等效 batch=16） |
+| `learning_rate` | 2e-5 | 学习率 |
+| `max_seq_length` | 1024 | 最大序列长度 |
 
-## 常见问题
+### LoRA 参数
 
-- **显存不足怎么办？**
-	- 下调 `max_seq_length`、`batch_size`，或提高 `gradient_accumulation_steps`。
-- **模型下载失败？**
-	- 训练脚本使用 `modelscope` 下载，请确保网络可访问并已配置好缓存目录。
+| 参数 | 默认值 | 说明 |
+|-----|-------|------|
+| `r` | 8 | LoRA 秩（增大可提升表达力但增加显存） |
+| `lora_alpha` | 16 | LoRA 缩放系数（通常为 r×2） |
+| `lora_dropout` | 0.1 | Dropout 比例 |
 
-## 免责声明
+### 显存占用
 
-本项目仅用于学习与研究，请遵守对应模型与数据集的许可协议。
+- 基座模型 (4-bit): ~5GB
+- LoRA 参数: ~2GB  
+- 梯度与优化器: ~5-8GB
+- **总计**: ~12-15GB (batch_size=4)
 
+## 许可证
 
+本项目仅供学习研究使用。
 
+## 致谢
+
+https://github.com/huangxiaoye6/LLM-tuning
+
+---
